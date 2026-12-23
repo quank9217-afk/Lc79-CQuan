@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CHÍ QUÂN · LC79 SOI MD5 & PHIÊN V13</title>
+<style>
+  :root {
+    --bg: #050712; --card: #0e1226; --line: rgba(148,163,184,.22);
+    --tai: #ff2a5f; --xiu: #22d3ee; --gold: #fbbf24;
+    --text: #f8fafc; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, rgba(255,42,95,.18), transparent 45%),
+                radial-gradient(circle at 82% 10%, rgba(34,211,238,.18), transparent 45%), var(--bg);
+    color: var(--text); font-family: system-ui, -apple-system, sans-serif; padding: 14px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+  h1 { font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(251,191,36,.15); color: var(--gold); border: 1px solid rgba(251,191,36,.45); }
+  input, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #060814; color: var(--text); font-family: ui-monospace, monospace; font-size: 13px;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    border: none; border-radius: 10px; padding: 11px 14px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(120deg, var(--tai), #a855f7, var(--xiu)); color: #fff;
+  }
+  button.sec { background: #161c38; border: 1px solid var(--line); color: var(--text); font-weight: 700; }
+  .hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px; border-radius: 14px; background: #070a18; border: 1px solid var(--line);
+  }
+  .hero b.tai { font-size: 32px; color: var(--tai); letter-spacing: 1px; }
+  .hero b.xiu { font-size: 32px; color: var(--xiu); letter-spacing: 1px; }
+  .pct-big { font-size: 26px; font-weight: 900; color: var(--gold); text-align: right; font-family: ui-monospace, monospace; }
+  .bar-wrap { display: grid; gap: 5px; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; font-family: ui-monospace, monospace; }
+  .bar { height: 11px; border-radius: 999px; background: var(--xiu); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--tai); width: 50%; transition: width .25s; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cell { background: #070a18; border: 1px solid var(--line); border-radius: 10px; padding: 9px; font-size: 12px; }
+  .cell span { display: block; color: var(--muted); font-size: 10.5px; margin-bottom: 2px; }
+  .log {
+    font-family: ui-monospace, monospace; font-size: 11.5px; color: #cbd5e1; white-space: pre-wrap;
+    line-height: 1.55; background: #070a18; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .hist { display: grid; gap: 6px; }
+  .hist-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 10px; background: #070a18; border: 1px solid var(--line);
+    font-family: ui-monospace, monospace; font-size: 11.5px;
+  }
+  .hist-item .t { color: #ff6b8b; font-weight: 800; }
+  .hist-item .x { color: #67e8f9; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1><span>CHÍ QUÂN · SOI MD5 &amp; PHIÊN V13</span><span class="badge">LC79.BET</span></h1>
+    <div class="hint">Dán <b>MD5 32 hex</b> (hoặc chuỗi raw nếu có) + <b>mã phiên</b>. Khi chỉ có MD5 + mã phiên, tool soi hash và nhịp phiên (không báo giả 99% như raw).</div>
+    <input id="md5In" placeholder="MD5 32 hex (vd: efdfa6c169fba6649a7c88b93abf2792)" autocomplete="off">
+    <textarea id="sidIn" placeholder="Mã phiên (vd: 7213244 hoặc danh sách nhiều phiên cũ)"></textarea>
+    <div class="row">
+      <button id="btnSoi" style="flex:1;">SOI &amp; DỰ ĐOÁN %</button>
+      <button id="btnClear" class="sec">Xóa</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hero">
+      <div>
+        <div style="font-size:11px;color:var(--muted);">CON TIẾP THEO</div>
+        <b id="pickOut" class="tai">--</b>
+      </div>
+      <div>
+        <div class="pct-big" id="pctOut">--%</div>
+        <div id="subOut" style="font-size:11px;color:var(--muted);text-align:right;">Chờ nhập mã</div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-lbl">
+        <span style="color:#ff6b8b;" id="lblTai">TÀI 50.0%</span>
+        <span style="color:#67e8f9;" id="lblXiu">XỈU 50.0%</span>
+      </div>
+      <div class="bar"><i id="barTai"></i></div>
+    </div>
+
+    <div class="grid2">
+      <div class="cell"><span>Mã phiên soi</span><strong id="sidOut">--</strong></div>
+      <div class="cell"><span>Trạng thái dữ liệu</span><strong id="seqOut">--</strong></div>
+    </div>
+
+    <div class="log" id="logOut">Nhập mã MD5 và mã phiên rồi bấm SOI &amp; DỰ ĐOÁN %.</div>
+
+    <div>
+      <div class="hint" style="margin-bottom:6px;">5 mã soi gần nhất</div>
+      <div class="hist" id="histBox"><div class="hint">Chưa có lịch sử soi.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const isHex32 = (s) => /^[0-9a-fA-F]{32}$/.test(s);
+  let history = [];
+
+  function md5(str) {
+    const enc = new TextEncoder().encode(String(str));
+    const len = enc.length;
+    const words = (((len + 8) >> 6) + 1) * 16;
+    const m = new Uint32Array(words);
+    for (let i = 0; i < len; i++) m[i >> 2] |= enc[i] << ((i % 4) * 8);
+    m[len >> 2] |= 0x80 << ((len % 4) * 8);
+    m[words - 2] = len * 8;
+    let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+    const rot = (x, n) => (x << n) | (x >>> (32 - n));
+    const K = [
+      -680876936,-389564586,606105819,-1044525330,-176418897,1200080426,-1473231341,-45705983,
+      1770035416,-1958414417,-42063,-1990404162,1804603682,-40341101,-1502002290,1236535329,
+      -165796510,-1069501632,643717713,-373897302,-701558691,38016083,-660478335,-405537848,
+      568446438,-1019803690,-187363961,1163531501,-1444681467,-51403784,1735328473,-1926607734,
+      -378558,-2022574463,1839030562,-35309556,-1530992060,1272893353,-155497632,-1094730640,
+      681279174,-358537222,-722521979,76029189,-640364487,-421815835,530742520,-995338651,
+      -198630844,1126891415,-1416354905,-57434055,1700485571,-1894986606,-1051523,-2054922799,
+      1873313359,-30611744,-1560198380,1309151649,-145523070,-1120210379,718787259,-343485551
+    ];
+    const S = [
+      7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+      4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21
+    ];
+    for (let i = 0; i < words; i += 16) {
+      let A = a, B = b, C = c, D = d;
+      for (let j = 0; j < 64; j++) {
+        let f, g;
+        if (j < 16) { f = (B & C) | (~B & D); g = j; }
+        else if (j < 32) { f = (D & B) | (~D & C); g = (5 * j + 1) & 15; }
+        else if (j < 48) { f = B ^ C ^ D; g = (3 * j + 5) & 15; }
+        else { f = C ^ (B | ~D); g = (7 * j) & 15; }
+        const tmp = D; D = C; C = B;
+        B = (B + rot((A + f + K[j] + m[i + g]) | 0, S[j])) | 0;
+        A = tmp;
+      }
+      a = (a + A) | 0; b = (b + B) | 0; c = (c + C) | 0; d = (d + D) | 0;
+    }
+    const h = (n) => [0,8,16,24].map(s => ((n >>> s) & 255).toString(16).padStart(2,"0")).join("");
+    return (h(a)+h(b)+h(c)+h(d)).toLowerCase();
+  }
+
+  function parseRaw(str) {
+    const m = String(str || "").trim().match(/^(\d{4,12}):[A-Za-z0-9_]*\{([1-6])-([1-6])-([1-6])\}/);
+    if (!m) return null;
+    const d = [+m[2], +m[3], +m[4]];
+    const sum = d[0] + d[1] + d[2];
+    return { sid: m[1], d, sum, isTai: sum >= 11, hash: md5(str.trim()) };
+  }
+
+  function extractSessions(text) {
+    return [...String(text || "").matchAll(/\d{2,12}/g)].map(m => m[0]);
+  }
+
+  function soiV13(rawMd5, sidText) {
+    const t = String(rawMd5 || "").trim();
+    const rawDec = parseRaw(t);
+    const sids = extractSessions(sidText);
+    const curSid = sids.length ? sids[sids.length - 1] : (rawDec ? rawDec.sid : "--");
+
+    if (rawDec) {
+      const pTai = rawDec.isTai ? 99.0 : 1.0;
+      const pick = rawDec.isTai ? "TÀI" : "XỈU";
+      return {
+        pick, pTai, pct: pTai, curSid,
+        seqInfo: `RAW thật [${rawDec.d.join("-")}] = ${rawDec.sum}`,
+        hexShort: rawDec.hash.slice(0, 8) + "..." + rawDec.hash.slice(-6),
+        log: `Phiên #${curSid}
+Khớp RAW thật: [${rawDec.d.join("-")}] = ${rawDec.sum}
+MD5: ${rawDec.hash}`
+      };
+    }
+
+    const hexValid = isHex32(t);
+    const hex = hexValid ? t.toLowerCase() : md5(t || (curSid + "|md5"));
+    const nibs = [...hex].map(c => parseInt(c, 16));
+    const sumHex = nibs.reduce((a, b) => a + b, 0);
+    const xorEdge = parseInt(hex.slice(0, 2), 16) ^ parseInt(hex.slice(30, 32), 16);
+    const pHex = (sumHex + xorEdge) / (32 * 15 + 255);
+
+    let pSeq = 0.5;
+    let seqInfo = hexValid ? "Chỉ có MD5 (không có RAW)" : "Hash tạm";
+    if (sids.length >= 2) {
+      let diffs = 0, parityTai = 0;
+      for (let i = 0; i < sids.length; i++) {
+        const n = BigInt(sids[i]);
+        if (n % 2n === 0n) parityTai++;
+        if (i > 0) {
+          const prev = BigInt(sids[i - 1]);
+          if ((n - prev) % 2n !== 0n) diffs++;
+        }
+      }
+      const ratioT = parityTai / sids.length;
+      const altRatio = diffs / (sids.length - 1);
+      pSeq = 0.5 * ratioT + 0.5 * (altRatio >= 0.5 ? (1 - ratioT) : ratioT);
+      seqInfo = `MD5 + ${sids.length} phiên (không có RAW)`;
+    } else if (sids.length === 1) {
+      const n = Number(BigInt(sids[0]) % 1000n);
+      pSeq = 0.35 + (n / 999) * 0.30;
+      seqInfo = "MD5 + 1 phiên (không có RAW)";
+    }
+
+    const mixHash = md5(hex + "#" + curSid);
+    const pMix = parseInt(mixHash.slice(0, 4), 16) / 65535;
+
+    const pTaiRaw = sids.length
+      ? (0.40 * (0.32 + pHex * 0.36) + 0.35 * pSeq + 0.25 * (0.32 + pMix * 0.36))
+      : (0.62 * (0.32 + pHex * 0.36) + 0.38 * (0.32 + pMix * 0.36));
+
+    const centered = (pTaiRaw - 0.5) * 1.65;
+    const pTai = +(Math.max(15, Math.min(85, (0.5 + centered) * 100))).toFixed(1);
+    const isTai = pTai >= 50;
+    const pick = isTai ? "TÀI" : "XỈU";
+    const pct = isTai ? pTai : +(100 - pTai).toFixed(1);
+
+    return {
+      pick, pTai, pct, curSid, seqInfo,
+      hexShort: hex.slice(0, 8) + "..." + hex.slice(-6),
+      log: `Mã phiên: #${curSid} | Dạng: ${hexValid ? "MD5 32 hex (không có RAW)" : "Chuỗi thường"}
+MD5: ${hex}
+Lưu ý: Ảnh LC79 không lộ chuỗi RAW gốc nên % chỉ là tham khảo từ hash + phiên.
+Dự đoán: ${pick} ${pct}% (TÀI ${pTai}% / XỈU ${(100 - pTai).toFixed(1)}%)`
+    };
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      $("histBox").innerHTML = `<div class="hint">Chưa có lịch sử soi.</div>`;
+      return;
+    }
+    $("histBox").innerHTML = history.map(item =>
+      `<div class="hist-item">
+        <span>#${item.sid} · ${item.hexShort}</span>
+        <span class="${item.pick === "TÀI" ? "t" : "x"}">${item.pick} ${item.pct}%</span>
+      </div>`
+    ).join("");
+  }
+
+  function render(r) {
+    const el = $("pickOut");
+    el.textContent = r.pick;
+    el.className = r.pick === "TÀI" ? "tai" : "xiu";
+    $("pctOut").textContent = r.pct + "%";
+    $("subOut").textContent = `Chốt ${r.pick}`;
+    $("lblTai").textContent = `TÀI ${r.pTai.toFixed(1)}%`;
+    $("lblXiu").textContent = `XỈU ${(100 - r.pTai).toFixed(1)}%`;
+    $("barTai").style.width = r.pTai.toFixed(1) + "%";
+    $("sidOut").textContent = "#" + r.curSid;
+    $("seqOut").textContent = r.seqInfo;
+    $("logOut").textContent = r.log;
+
+    history.unshift({ sid: r.curSid, hexShort: r.hexShort, pick: r.pick, pct: r.pct });
+    history = history.slice(0, 5);
+    renderHistory();
+  }
+
+  $("btnSoi").addEventListener("click", () => {
+    const raw = $("md5In").value.trim();
+    const sid = $("sidIn").value.trim();
+    if (!raw && !sid) return;
+    render(soiV13(raw, sid));
+  });
+
+  $("btnClear").addEventListener("click", () => {
+    $("md5In").value = "";
+    $("sidIn").value = "";
+    history = [];
+    $("pickOut").textContent = "--";
+    $("pctOut").textContent = "--%";
+    $("subOut").textContent = "Chờ nhập mã";
+    $("lblTai").textContent = "TÀI 50.0%";
+    $("lblXiu").textContent = "XỈU 50.0%";
+    $("barTai").style.width = "50%";
+    $("sidOut").textContent = "--";
+    $("seqOut").textContent = "--";
+    $("logOut").textContent = "Nhập mã MD5 và mã phiên rồi bấm SOI & DỰ ĐOÁN %.";
+    renderHistory();
+  });
+})();
+</script>
+</body>
+</html>
